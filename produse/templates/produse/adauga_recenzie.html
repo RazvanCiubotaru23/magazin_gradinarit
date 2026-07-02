@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Adaugă Recenzie</title>
+</head>
+<body>
+    <h2>Recenzie pentru: {{ produs.nume }}</h2>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Trimite recenzia</button>
+    </form>
+
+    <p><a href="{% url 'produs_detail' produs.id %}">Înapoi la produs</a></p>
+</body>
+</html>

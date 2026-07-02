@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ro">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <title>Magazin pentru Fermieri</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f1ec;
+            font-family: 'Merriweather', serif;
+            background-image: url("{% static 'imagini/ferma.jpg' %}");
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-position: center;
+        }
+        .card {
+            border: 1px solid #dee2e6;
+            border-radius: 16px;
+            transition: transform 0.2s ease;
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        .card:hover {
+            transform: scale(1.02);
+        }
+        .card-title {
+            color: #3e4e2c;
+            font-size: 1.1rem;
+        }
+        .btn-outline-success {
+            border-color: #6c9a50;
+            color: #6c9a50;
+        }
+        .btn-outline-success:hover {
+            background-color: #6c9a50;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-3">
+
+    <!-- Bara acțiuni -->
+    <div class="d-flex justify-content-end gap-2 mb-3 flex-wrap">
+        {% if user.is_authenticated %}
+            <span class="align-self-center">Bun venit, {{ user.username }}</span>
+            <a href="{% url 'contul_meu' %}" class="btn btn-outline-primary btn-sm">Contul meu</a>
+            {% if user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-warning btn-sm">Admin Dashboard</a>
+            {% endif %}
+            <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">Logout</a>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm">Login</a>
+            <a href="{% url 'register' %}" class="btn btn-outline-success btn-sm">Înregistrare</a>
+        {% endif %}
+        <a href="{% url 'favorite_list' %}" class="btn btn-outline-success btn-sm">❤️ Favorite</a>
+        <a href="{% url 'vezi_cos' %}" class="btn btn-outline-info btn-sm">🧺 Coș</a>
+        <a href="{% url 'despre_noi' %}" class="btn btn-outline-secondary btn-sm">Despre noi</a>
+        <a href="{% url 'contact' %}" class="btn btn-outline-secondary btn-sm">Contact</a>
+    </div>
+
+
+    <!-- Banner carusel -->
+    {% if bannere %}
+    <div id="carouselBanner" class="carousel slide mb-4 shadow-sm rounded-4" data-bs-ride="carousel" style="max-height: 280px; overflow: hidden;">
+        <div class="carousel-inner">
+            {% for banner in bannere %}
+                {% if banner.produs %}
+                <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                    <a href="{% url 'produs_detail' banner.produs.id %}">
+                        <img src="{{ banner.imagine.url }}" class="d-block w-100 rounded" style="object-fit: cover; height: 280px;" alt="{{ banner.produs.nume }}">
+                    </a>
+                    <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-2">
+                        <h5>{{ banner.produs.nume }}</h5>
+                        <p class="mb-1 fw-bold">{{ banner.produs.pret_discount|floatformat:2 }} RON</p>
+                        {% if banner.data_start or banner.data_end %}
+                            <small>
+                                {% if banner.data_start and banner.data_end %}
+                                    Ofertă: {{ banner.data_start|date:"d.m.Y" }} - {{ banner.data_end|date:"d.m.Y" }}
+                                {% elif banner.data_start %}
+                                    Ofertă din: {{ banner.data_start|date:"d.m.Y" }}
+                                {% elif banner.data_end %}
+                                    Până la: {{ banner.data_end|date:"d.m.Y" }}
+                                {% endif %}
+                            </small>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#carouselBanner" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carouselBanner" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Următor</span>
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- Căutare și filtre -->
+    <form method="get" class="mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label for="cauta" class="form-label" style="color:#157246;">Caută produse</label>
+                <input type="text" name="cauta" id="cauta" value="{{ request.GET.cauta }}" class="form-control" placeholder="Ex: roșii, seminte...">
+            </div>
+            <div class="col-md-3">
+                <label for="categorie" class="form-label" style="color:#157246;">Categorie</label>
+                <select name="categorie" id="categorie" class="form-select">
+                    <option value="">Toate</option>
+                    {% for cat in categorii %}
+                        <option value="{{ cat.id }}" {% if request.GET.categorie == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nume }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="pret_min" class="form-label" style="color:#157246;">Preț minim</label>
+                <input type="number" name="pret_min" id="pret_min" value="{{ request.GET.pret_min }}" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label for="pret_max" class="form-label" style="color:#157246;">Preț maxim</label>
+                <input type="number" name="pret_max" id="pret_max" value="{{ request.GET.pret_max }}" class="form-control">
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-success w-100">Filtrează</button>
+            </div>
+        </div>
+    </form>
+  <!-- Lista produse -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+            {% for produs in produse %}
+                <div class="col">
+                    <div class="card h-100 shadow-sm position-relative">
+                        {% if produs.pret_discount < produs.pret %}
+                            <div class="position-absolute top-0 end-0 m-2">
+                                <span class="badge bg-danger">-{{ produs.get_procent_discount }}%</span>
+                            </div>
+                        {% endif %}
+
+                        {% if produs.imagine %}
+                            <img src="{{ produs.imagine.url }}" class="card-img-top" alt="{{ produs.nume }}">
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ produs.nume }}</h5>
+                            <p class="card-text">{{ produs.descriere|truncatechars:100 }}</p>
+                        </div>
+                        <div class="card-footer">
+                            {% if produs.pret_discount < produs.pret %}
+                                <p class="mb-1">
+                                    <del class="text-muted">{{ produs.pret|floatformat:2 }} RON</del>
+                                </p>
+                                <p class="text-success fw-bold mb-1">{{ produs.pret_discount|floatformat:2 }} RON</p>
+                            {% else %}
+                                <p class="text-success fw-bold mb-1">{{ produs.pret|floatformat:2 }} RON</p>
+                            {% endif %}
+                            <a href="{% url 'produs_detail' produs.id %}" class="btn btn-outline-success btn-sm w-100">Detalii</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+<!-- Navigare pagini -->
+<nav aria-label="Navigare pagini" class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% if produse.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?pagina={{ produse.previous_page_number }}">« Înapoi</a>
+      </li>
+    {% endif %}
+
+    {% for num in produse.paginator.page_range %}
+      <li class="page-item {% if produse.number == num %}active{% endif %}">
+        <a class="page-link" href="?pagina={{ num }}">{{ num }}</a>
+      </li>
+    {% endfor %}
+
+    {% if produse.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?pagina={{ produse.next_page_number }}">Înainte »</a>
+      </li>
+    {% endif %}
+  </ul>
+</nav>
+
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

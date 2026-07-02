@@ -1,0 +1,6 @@
+/.venv/.gitignore
+/magazin_gradinarit/.env
+/magazin_gradinarit/settings.py
+__pycache__/
+*.pyc
+.env
